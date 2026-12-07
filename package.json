@@ -94,26 +94,21 @@
 	},
 	"scripts": {
 		"vscode:prepublish": "npm run esbuild-base -- --minify",
-		"lint": "eslint src --ext ts",
+		"lint": "eslint src",
 		"build": "vsce package",
 		"esbuild-base": "esbuild ./src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node",
 		"esbuild": "npm run esbuild-base -- --sourcemap",
 		"watch": "npm run -S esbuild-base -- --sourcemap --watch"
 	},
 	"devDependencies": {
-		"@types/glob": "^8.1.0",
-		"@types/mocha": "^10.0.1",
-		"@types/node": "18.x",
-		"@types/vscode": "^1.80.0",
-		"@typescript-eslint/eslint-plugin": "^6.2.1",
-		"@typescript-eslint/parser": "^6.2.1",
-		"@vscode/test-electron": "^2.3.4",
-		"@vscode/vsce": "^2.20.1",
-		"esbuild": "^0.18.17",
-		"eslint": "^8.46.0",
-		"glob": "^8.1.0",
-		"mocha": "^10.0.1",
-		"typescript": "^5.1.6"
+		"@stylistic/eslint-plugin": "^6.1.0",
+		"@types/node": "^20.19.43",
+		"@types/vscode": "~1.80.0",
+		"@vscode/vsce": "^4.1.1",
+		"esbuild": "^0.28.2",
+		"eslint": "^10.16.0",
+		"typescript": "~6.0",
+		"typescript-eslint": "^8.74.0"
 	},
 	"dependencies": {
 		"vscode-languageclient": "^8.1.0"
