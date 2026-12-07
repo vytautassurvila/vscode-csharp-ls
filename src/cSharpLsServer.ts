@@ -2,27 +2,14 @@ import { existsSync } from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { mkdir } from 'fs/promises';
-import { ClientCapabilities, DidChangeConfigurationNotification, FeatureState, LanguageClient, LanguageClientOptions, ServerOptions, StaticFeature } from 'vscode-languageclient/node';
+import { DidChangeConfigurationNotification, LanguageClient, LanguageClientOptions, ServerOptions } from 'vscode-languageclient/node';
 import { ChildProcess, spawn } from 'child_process';
-import { Disposable, ExtensionContext, workspace, window, commands, TextDocumentContentProvider, Uri, languages } from 'vscode';
+import { Disposable, ExtensionContext, workspace, window, commands, languages } from 'vscode';
 import { csharpLsVersion } from './constants/csharpLsVersion';
 
 let client: LanguageClient | undefined = undefined;
 let configChangeListener: Disposable | undefined = undefined;
 let currentRelativeSolutionPath: string = '';
-
-class MetadataUriFeature implements StaticFeature {
-    fillClientCapabilities(capabilities: ClientCapabilities): void {
-        capabilities.experimental = capabilities.experimental || {};
-        capabilities.experimental.csharp = capabilities.experimental.csharp || {};
-        capabilities.experimental.csharp.metadataUris = true;
-    }
-    getState(): FeatureState {
-        return { kind: 'static' };
-    }
-    initialize(): void {}
-    dispose(): void {}
-}
 
 export async function startCSharpLsServer(
     extensionPath: string,
@@ -63,7 +50,11 @@ export async function startCSharpLsServer(
 
     const clientOptions: LanguageClientOptions = {
         workspaceFolder: slnWorkspaceFolder,
-        documentSelector: [{ scheme: 'file', language: 'csharp' }],
+        documentSelector: [
+            { scheme: 'file', language: 'csharp' },
+            // read-only decompiled and source-generated documents, see registerCSharpDocumentLanguage()
+            { scheme: 'csharp', language: 'csharp' },
+        ],
         initializationOptions: { csharp: buildCSharpConfig() },
         synchronize: {
             fileEvents: workspace.createFileSystemWatcher('**/*.{cs,cshtml,csproj}')
@@ -89,9 +80,10 @@ export async function startCSharpLsServer(
         clientOptions
     );
 
-    registerTextDocumentContentProviders();
+    // csharp:/ documents (decompiled and source-generated code) are fetched through
+    // LSP 3.18 workspace/textDocumentContent, which vscode-languageclient handles itself
+    registerCSharpDocumentLanguage();
 
-    client.registerFeature(new MetadataUriFeature());
     await client.start();
 
     configChangeListener?.dispose();
@@ -110,7 +102,6 @@ function buildCSharpConfig() {
         applyFormattingOptions: cfg.get<boolean>('applyFormattingOptions', false),
         analyzersEnabled: cfg.get<boolean>('analyzersEnabled', false),
         razorSupport: true,
-        useMetadataUris: true,
         solutionPathOverride: currentRelativeSolutionPath,
         debug: {
             debugMode: cfg.get<boolean>('debugMode', false),
@@ -265,30 +256,7 @@ async function resolveCsharpLsBinaryPath(extensionPath: string,) {
     return csharpLsBinaryPath;
 }
 
-function registerTextDocumentContentProviders() {
-    interface CSharpMetadataResponse {
-        projectName: string;
-        assemblyName: string;
-        symbolName: string;
-        source: string;
-    }
-
-    const csharpMetadataProvider = new (class implements TextDocumentContentProvider {
-        async provideTextDocumentContent(uri: Uri): Promise<string> {
-            const request = {
-                textDocument: {
-                    uri: uri.toString(true) // skipEncoding=true
-                }
-            };
-
-            const response = await client?.sendRequest<CSharpMetadataResponse>('csharp/metadata', request);
-
-            return response?.source ?? '';
-        }
-      })();
-
-    workspace.registerTextDocumentContentProvider('csharp', csharpMetadataProvider);
-
+function registerCSharpDocumentLanguage() {
     workspace.onDidOpenTextDocument(async (document) => {
         if (document.uri.scheme === 'csharp') {
             await languages.setTextDocumentLanguage(document, 'csharp');
