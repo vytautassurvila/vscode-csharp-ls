@@ -1,1 +1,1 @@
-export const csharpLsVersion = '0.29.0';
+export const csharpLsVersion = '0.30.0';
