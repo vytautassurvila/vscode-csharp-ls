@@ -25,7 +25,7 @@ export async function startCSharpLsServer(
     const rootPath = slnWorkspaceFolder?.uri.fsPath ?? workspace.rootPath ?? '';
     currentRelativeSolutionPath = solutionPath.replace(rootPath, '').replace(/^[\/\\]/, '');
 
-    const args: string[] = [];
+    const args: string[] = ['server', '--stdio'];
 
     const rpcLogRaw = workspace.getConfiguration('csharp-ls').get('rpcLog') as string;
     const rpcLog = rpcLogRaw?.startsWith('~')
