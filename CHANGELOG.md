@@ -1,3 +1,8 @@
+# [0.0.38]
+- upgrade dev tooling: vsce 4, eslint 10, typescript 6, esbuild 0.28 (@razzmatazz)
+- use LSP 3.18 workspace/textDocumentContent for csharp:/ documents instead of csharp/metadata (@razzmatazz)
+- [csharp-ls@0.30.0](https://github.com/razzmatazz/csharp-language-server/releases/tag/0.30.0) (@razzmatazz)
+
 # [0.0.37]
 - bind language client to workspace folder - fixes crash in workspaces with multiple folders
 - pass settings via `initializationOptions` instead of `--features` CLI argument (@razzmatazz)
